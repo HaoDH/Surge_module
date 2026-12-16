@@ -1,8 +1,14 @@
-#!name=HaoDH Demo Userinfo Test
-#!desc=Mock userinfo trên server test auth.haodhdemo.com
+#!name=Grammarly Premium
+#!desc=Grammarly Premium cho Grammarly Desktop (macOS) & Web: subscription (endpoint cũ) + userinfo + passport
+#!category=Unlock
+#!homepage=https://github.com/HaoDH/Surge_module
+#!author=HaoDH, yqc007, Hausd0rff
 
 [Script]
-demo-userinfo = type=http-response,pattern=^https://auth\.grammarly\.com/auth/v5/api/userinfo(?:\?.*)?$,requires-body=1,script-path=surge-demo-userinfo.js
+Grammarly_Subscription = type=http-response, pattern=^https?://subscription\.grammarly\.com/api/v1/subscription$, requires-body=1, max-size=-1, script-path=https://raw.githubusercontent.com/HaoDH/Surge_module/refs/heads/main/GrammarlyPremium.js
+Grammarly_Gateway_Subscription = type=http-response, pattern=^https?://gateway\.grammarly\.com/subscription/api/v1/subscription$, requires-body=1, max-size=-1, script-path=https://raw.githubusercontent.com/HaoDH/Surge_module/refs/heads/main/GrammarlyPremium.js
+Grammarly_UserInfo = type=http-response, pattern=^https://auth\.grammarly\.com/auth/v5/api/userinfo(\?.*)?$, requires-body=1, max-size=-1, script-path=https://raw.githubusercontent.com/HaoDH/Surge_module/refs/heads/main/GrammarlyPremium.js
+Grammarly_Passport = type=http-response, pattern=^https://gateway\.grammarly\.com/passport/api/v1/passport(\?.*)?$, requires-body=1, max-size=-1, script-path=https://raw.githubusercontent.com/HaoDH/Surge_module/refs/heads/main/GrammarlyPremium.js
 
 [MITM]
-hostname = %APPEND% auth.grammarly.com
+hostname = %APPEND% subscription.grammarly.com, auth.grammarly.com, gateway.grammarly.com

@@ -1,0 +1,402 @@
+/**************************************
+ * Grammarly Premium — Surge http-response script
+ *
+ * 1) subscription.grammarly.com/api/v1/subscription  (endpoint đời cũ, giữ nguyên payload Premium của
+ *    Hausd0rff / yqc007 — GrammarlyPremiumCrack.js, 2022-07-16)
+ * 2) auth.grammarly.com/auth/v5/api/userinfo         (Grammarly Desktop 1.218 — luồng bắt 2026-12-17)
+ * 3) gateway.grammarly.com/passport/api/v1/passport  (Grammarly Desktop 1.218 — luồng bắt 2026-12-17)
+ *
+ * LƯU Ý: với 2 endpoint mới, các giá trị "Premium" (type, subscription_type...) CHƯA quan sát được
+ * từ tài khoản Premium thật (lúc bắt tài khoản là Free). Nếu app không nhận, sửa các hằng ở CONFIG.
+ * Không ghi đè gì nếu body không phải JSON → trả nguyên response.
+ **************************************/
+/* =====================================================================
+ * Payload tĩnh cho subscription.grammarly.com/api/v1/subscription
+ * Nguồn: https://raw.githubusercontent.com/yqc007/QuantumultX/master/GrammarlyPremiumCrack.js
+ * (tác giả Hausd0rff, cập nhật 2022-07-16)
+ * ===================================================================== */
+var SUBSCRIPTION = {
+  "isPremium": true,
+  "nextPayDate": "Oct 28, 2999 4:56:52 AM",
+  "isCancelled": false,
+  "isDunning": false,
+  "isPaymentMethodFailed": false,
+  "isFree": false,
+  "canCancelPlanSwitch": false,
+  "isFreebie": false,
+  "isPremiumConversion": true,
+  "isLegacyPayPal": false,
+  "isOnTrial": false,
+  "currentPlan": {
+    "id": 1005,
+    "regularPlanId": 1005,
+    "title": "Annual",
+    "description": "1-year Grammarly Subscription",
+    "regularPrice": 144.0,
+    "regularPriceMoney": {
+      "currency": "USD",
+      "value": 144.0
+    },
+    "price": 144.0,
+    "priceMoney": {
+      "currency": "USD",
+      "value": 144.0
+    },
+    "periodMonths": 12,
+    "hasTrial": false,
+    "trialDays": 0,
+    "firstThreeMonthsPromo": 0,
+    "baseInstitutionCampaign": false
+  },
+  "plans": [{
+    "id": 1001,
+    "regularPlanId": 1001,
+    "title": "Monthly",
+    "description": "1-month Grammarly Subscription",
+    "regularPrice": 30.0,
+    "regularPriceMoney": {
+      "currency": "USD",
+      "value": 30.0
+    },
+    "price": 30.0,
+    "priceMoney": {
+      "currency": "USD",
+      "value": 30.0
+    },
+    "periodMonths": 1,
+    "hasTrial": false,
+    "trialDays": 0,
+    "firstThreeMonthsPromo": 0,
+    "baseInstitutionCampaign": false
+  }, {
+    "id": 1003,
+    "regularPlanId": 1003,
+    "title": "Quarterly",
+    "description": "3-month Grammarly Subscription",
+    "regularPrice": 60.0,
+    "regularPriceMoney": {
+      "currency": "USD",
+      "value": 60.0
+    },
+    "price": 60.0,
+    "priceMoney": {
+      "currency": "USD",
+      "value": 60.0
+    },
+    "periodMonths": 3,
+    "hasTrial": false,
+    "trialDays": 0,
+    "firstThreeMonthsPromo": 0,
+    "baseInstitutionCampaign": false
+  }, {
+    "id": 1005,
+    "regularPlanId": 1005,
+    "title": "Annual",
+    "description": "1-year Grammarly Subscription",
+    "regularPrice": 144.0,
+    "regularPriceMoney": {
+      "currency": "USD",
+      "value": 144.0
+    },
+    "price": 144.0,
+    "priceMoney": {
+      "currency": "USD",
+      "value": 144.0
+    },
+    "periodMonths": 12,
+    "hasTrial": false,
+    "trialDays": 0,
+    "firstThreeMonthsPromo": 0,
+    "baseInstitutionCampaign": false
+  }],
+  "institutionPlans": [{
+    "id": 10200462,
+    "regularPlanId": 10200462,
+    "title": "Monthly",
+    "description": "1-month Grammarly Subscription",
+    "regularPrice": 25.0,
+    "regularPriceMoney": {
+      "currency": "USD",
+      "value": 25.0
+    },
+    "price": 25.0,
+    "priceMoney": {
+      "currency": "USD",
+      "value": 25.0
+    },
+    "periodMonths": 1,
+    "hasTrial": false,
+    "trialDays": 0,
+    "firstThreeMonthsPromo": 0,
+    "baseInstitutionCampaign": true
+  }, {
+    "id": 10200487,
+    "regularPlanId": 10200487,
+    "title": "Monthly",
+    "description": "1-month Grammarly Subscription",
+    "regularPrice": 25.0,
+    "regularPriceMoney": {
+      "currency": "USD",
+      "value": 25.0
+    },
+    "price": 25.0,
+    "priceMoney": {
+      "currency": "USD",
+      "value": 25.0
+    },
+    "periodMonths": 1,
+    "hasTrial": true,
+    "trialDays": 7,
+    "firstThreeMonthsPromo": 0,
+    "baseInstitutionCampaign": true
+  }, {
+    "id": 10200461,
+    "regularPlanId": 10200461,
+    "title": "Annual",
+    "description": "1-year Grammarly Subscription",
+    "regularPrice": 180.0,
+    "regularPriceMoney": {
+      "currency": "USD",
+      "value": 180.0
+    },
+    "price": 180.0,
+    "priceMoney": {
+      "currency": "USD",
+      "value": 180.0
+    },
+    "periodMonths": 12,
+    "hasTrial": false,
+    "trialDays": 0,
+    "firstThreeMonthsPromo": 0,
+    "baseInstitutionCampaign": true
+  }, {
+    "id": 10200486,
+    "regularPlanId": 10200486,
+    "title": "Annual",
+    "description": "1-year Grammarly Subscription",
+    "regularPrice": 180.0,
+    "regularPriceMoney": {
+      "currency": "USD",
+      "value": 180.0
+    },
+    "price": 180.0,
+    "priceMoney": {
+      "currency": "USD",
+      "value": 180.0
+    },
+    "periodMonths": 12,
+    "hasTrial": true,
+    "trialDays": 7,
+    "firstThreeMonthsPromo": 0,
+    "baseInstitutionCampaign": true
+  }],
+  "institutionEduPlans": [{
+    "id": 10201059,
+    "regularPlanId": 10201059,
+    "title": "flat_edu_plan",
+    "description": "A plan for EDU with flat pricing per seat.",
+    "regularPrice": 50.0,
+    "regularPriceMoney": {
+      "currency": "USD",
+      "value": 50.0
+    },
+    "price": 50.0,
+    "priceMoney": {
+      "currency": "USD",
+      "value": 50.0
+    },
+    "periodMonths": 12,
+    "hasTrial": false,
+    "trialDays": 0,
+    "firstThreeMonthsPromo": 0,
+    "baseInstitutionCampaign": false
+  }],
+  "institutionDynamicPlans": [{
+    "id": 10200578,
+    "regularPlanId": 10200578,
+    "title": "Annual",
+    "description": "Annual tiered plan",
+    "regularPrice": 150.0,
+    "regularPriceMoney": {
+      "currency": "USD",
+      "value": 150.0
+    },
+    "price": 150.0,
+    "priceMoney": {
+      "currency": "USD",
+      "value": 150.0
+    },
+    "periodMonths": 12,
+    "hasTrial": false,
+    "trialDays": 0,
+    "firstThreeMonthsPromo": 0,
+    "baseInstitutionCampaign": true,
+    "priceTiers": [{
+      "price": 150.0,
+      "priceMoney": {
+        "currency": "USD",
+        "value": 150.0
+      },
+      "fromSeats": 0,
+      "toSeats": 9
+    }, {
+      "price": 145.0,
+      "priceMoney": {
+        "currency": "USD",
+        "value": 145.0
+      },
+      "fromSeats": 10,
+      "toSeats": 49
+    }, {
+      "price": 140.0,
+      "priceMoney": {
+        "currency": "USD",
+        "value": 140.0
+      },
+      "fromSeats": 50,
+      "toSeats": 149
+    }]
+  }, {
+    "id": 10200582,
+    "regularPlanId": 10200582,
+    "title": "Annual",
+    "description": "Annual tiered plan",
+    "regularPrice": 150.0,
+    "regularPriceMoney": {
+      "currency": "USD",
+      "value": 150.0
+    },
+    "price": 150.0,
+    "priceMoney": {
+      "currency": "USD",
+      "value": 150.0
+    },
+    "periodMonths": 12,
+    "hasTrial": true,
+    "trialDays": 7,
+    "firstThreeMonthsPromo": 0,
+    "baseInstitutionCampaign": true,
+    "priceTiers": [{
+      "price": 150.0,
+      "priceMoney": {
+        "currency": "USD",
+        "value": 150.0
+      },
+      "fromSeats": 0,
+      "toSeats": 9
+    }, {
+      "price": 145.0,
+      "priceMoney": {
+        "currency": "USD",
+        "value": 145.0
+      },
+      "fromSeats": 10,
+      "toSeats": 49
+    }, {
+      "price": 140.0,
+      "priceMoney": {
+        "currency": "USD",
+        "value": 140.0
+      },
+      "fromSeats": 50,
+      "toSeats": 149
+    }]
+  }],
+  "pricingOptions": {
+    "discountSuppressed": false,
+    "taxDisplayType": "none",
+    "individualSubscriptionExclusivePricingEnabled": false,
+    "renewalPriceType": "INCLUSIVE"
+  },
+  "paymentMethodOptions": {
+    "payPalDisabled": false,
+    "americanExpressDisabled": false,
+    "disabledCardTypes": []
+  },
+  "paymentMethod": "creditCard",
+  "subscriptionPaymentMethods": ["creditCard"],
+  "creditCard": {
+    "cardType": "Visa"
+  },
+  "isAppleSubscription": false,
+  "isGooglePlaySubscription": false,
+  "isSamsungPlan": false,
+  "customerSince": "Aug 27, 2020 8:11:05 PM",
+  "lastSubscribedDate": "Oct 20, 2021 4:56:55 AM",
+  "state": "DEFAULT"
+};
+
+(function () {
+  'use strict';
+
+  var CONFIG = {
+    userinfoType: 'Premium',            // Fix: type thấy được khi bắt: "Free"
+    passportSubscription: 'PREMIUM',    // Fix: subscription_type thấy được khi bắt: "FREE"
+    enterpriseGo: true                  // Fix: enterprise_go thấy được khi bắt: false
+  };
+
+  var url = ($request && $request.url) || '';
+  var raw = $response && $response.body;
+
+  if (!raw) { $done({}); return; }
+
+  // ---------- 1) Endpoint subscription đời cũ ----------
+  if (/^https?:\/\/subscription\.grammarly\.com\/api\/v1\/subscription(?:$|\?)/.test(url) ||
+      /^https?:\/\/gateway\.grammarly\.com\/subscription\/api\/v1\/subscription(?:$|\?)/.test(url)) {
+    $done({ body: JSON.stringify(SUBSCRIPTION) });
+    return;
+  }
+
+  var json;
+  try { json = JSON.parse(raw); } catch (e) { $done({}); return; }
+
+  // ---------- 2) userinfo (Grammarly Desktop / Web UI) ----------
+  if (/^https:\/\/auth\.grammarly\.com\/auth\/v5\/api\/userinfo(?:$|\?)/.test(url)) {
+    json.type = CONFIG.userinfoType;
+    json.free = false;
+    json.freemium = false;
+    json.subscriptionFree = false;
+    json.isPremium = true;
+    json.plagiarismOn = true;
+    json.grammarlyEdu = true;
+    json.institutionAdmin = false;
+    json.editorFeatures = Object.assign({}, json.editorFeatures, {
+      plagiarismDisabled: false,
+      scoreDisabled: false,
+      quickReplacement: true,
+      fullCards: true,
+      proofit: true,
+      msWordEnabled: true,
+      msOutlookEnabled: true,
+      docsDisabled: false
+    });
+    json.institutionPlagiarismDisabled = false;
+    json.institutionScoreDisabled = false;
+    json.institutionQuickReplacement = true;
+    json.institutionFullCards = true;
+    json.institutionProofit = true;
+    $done({ body: JSON.stringify(json) });
+    return;
+  }
+
+  // ---------- 3) passport featureVisa ----------
+  if (/^https:\/\/gateway\.grammarly\.com\/passport\/api\/v1\/passport(?:$|\?)/.test(url)) {
+    var visas = json && json.passport && json.passport.featureVisa;
+    if (Array.isArray(visas)) {
+      visas.forEach(function (v) {
+        if (!v) return;
+        if (v.featureReference === 'subscription_type' || v.featureReference === 'institution') {
+          v.entitlement = { stringValue: CONFIG.passportSubscription };
+        } else if (v.featureReference === 'enterprise_go') {
+          v.entitlement = { boolValue: CONFIG.enterpriseGo };
+        }
+      });
+    }
+    $done({ body: JSON.stringify(json) });
+    return;
+  }
+
+  // URL khác: không can thiệp
+  $done({});
+})();
+
