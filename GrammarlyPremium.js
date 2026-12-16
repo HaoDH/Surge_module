@@ -332,7 +332,8 @@ var SUBSCRIPTION = {
   var CONFIG = {
     userinfoType: 'Premium',            // Fix: type thấy được khi bắt: "Free"
     passportSubscription: 'PREMIUM',    // Fix: subscription_type thấy được khi bắt: "FREE"
-    enterpriseGo: true                  // Fix: enterprise_go thấy được khi bắt: false
+    enterpriseGo: true,                 // Fix: enterprise_go thấy được khi bắt: false
+    brandingSet: 'subscription'         // 2026-12-17: với giá trị này authorizedUserType chuyển sang premium; mặc định API trả 'FREE'
   };
 
   var url = ($request && $request.url) || '';
@@ -449,6 +450,7 @@ var SUBSCRIPTION = {
       // (app gọi passport?features=branding_set riêng, response thiếu subscription_type dễ reset trạng thái về Free)
       setVisa('subscription_type', { stringValue: CONFIG.passportSubscription });
       setVisa('enterprise_go', { boolValue: CONFIG.enterpriseGo });
+      setVisa('branding_set', { stringValue: CONFIG.brandingSet });
       passport.featureVisa = visas;
     }
     $done({ body: JSON.stringify(json) });
