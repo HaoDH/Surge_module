@@ -381,16 +381,21 @@ var SUBSCRIPTION = {
 
   // ---------- 3) passport featureVisa ----------
   if (/^https:\/\/gateway\.grammarly\.com\/passport\/api\/v1\/passport(?:$|\?)/.test(url)) {
-    var visas = json && json.passport && json.passport.featureVisa;
-    if (Array.isArray(visas)) {
-      visas.forEach(function (v) {
-        if (!v) return;
-        if (v.featureReference === 'subscription_type' || v.featureReference === 'institution') {
-          v.entitlement = { stringValue: CONFIG.passportSubscription };
-        } else if (v.featureReference === 'enterprise_go') {
-          v.entitlement = { boolValue: CONFIG.enterpriseGo };
-        }
-      });
+    var passport = json && json.passport;
+    if (passport) {
+      var visas = Array.isArray(passport.featureVisa) ? passport.featureVisa : [];
+      var setVisa = function (ref, entitlement) {
+        var found = false;
+        visas.forEach(function (v) {
+          if (v && v.featureReference === ref) { v.entitlement = entitlement; found = true; }
+        });
+        if (!found) visas.push({ featureReference: ref, entitlement: entitlement });
+      };
+      // Luôn thêm subscription_type/enterprise_go kể cả khi request chỉ hỏi branding_set
+      // (app gọi passport?features=branding_set riêng, response thiếu subscription_type dễ reset trạng thái về Free)
+      setVisa('subscription_type', { stringValue: CONFIG.passportSubscription });
+      setVisa('enterprise_go', { boolValue: CONFIG.enterpriseGo });
+      passport.featureVisa = visas;
     }
     $done({ body: JSON.stringify(json) });
     return;
