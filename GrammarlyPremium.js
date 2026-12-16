@@ -340,10 +340,40 @@ var SUBSCRIPTION = {
 
   if (!raw) { $done({}); return; }
 
-  // ---------- 1) Endpoint subscription đời cũ ----------
-  if (/^https?:\/\/subscription\.grammarly\.com\/api\/v1\/subscription(?:$|\?)/.test(url) ||
-      /^https?:\/\/gateway\.grammarly\.com\/subscription\/api\/v1\/subscription(?:$|\?)/.test(url)) {
-    $done({ body: JSON.stringify(SUBSCRIPTION) });
+  // ---------- 1) subscription API (v1: payload tĩnh; v2+: merge trạng thái Premium) ----------
+  var subMatch = /^https?:\/\/subscription\.grammarly\.com\/api\/(v\d+)\/subscription(?:$|\?)/.exec(url);
+  var isGatewaySub = /^https?:\/\/gateway\.grammarly\.com\/subscription\/api\/v1\/subscription(?:$|\?)/.test(url);
+
+  if (subMatch || isGatewaySub) {
+    if (isGatewaySub || subMatch[1] === 'v1') {
+      $done({ body: JSON.stringify(SUBSCRIPTION) });
+      return;
+    }
+    // v2+: giữ nguyên catalog plans/pricing của server, chỉ bơm trạng thái Premium
+    var subJson;
+    try { subJson = JSON.parse(raw); } catch (e) { $done({}); return; }
+    if (subJson && typeof subJson === 'object') {
+      subJson.isPremium = true;
+      subJson.isFree = false;
+      subJson.isFreebie = false;
+      subJson.isCancelled = false;
+      subJson.isDunning = false;
+      subJson.isPaymentMethodFailed = false;
+      subJson.isPremiumConversion = true;
+      subJson.isOnTrial = false;
+      subJson.canCancelPlanSwitch = false;
+      subJson.isAppleSubscription = false;
+      subJson.isGooglePlaySubscription = false;
+      subJson.nextPayDate = SUBSCRIPTION.nextPayDate;
+      subJson.currentPlan = SUBSCRIPTION.currentPlan;
+      subJson.paymentMethod = SUBSCRIPTION.paymentMethod;
+      subJson.subscriptionPaymentMethods = SUBSCRIPTION.subscriptionPaymentMethods;
+      subJson.creditCard = SUBSCRIPTION.creditCard;
+      subJson.customerSince = SUBSCRIPTION.customerSince;
+      subJson.lastSubscribedDate = SUBSCRIPTION.lastSubscribedDate;
+      subJson.state = SUBSCRIPTION.state;
+    }
+    $done({ body: JSON.stringify(subJson) });
     return;
   }
 

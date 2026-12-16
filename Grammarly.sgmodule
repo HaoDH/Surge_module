@@ -7,6 +7,7 @@
 [Script]
 Grammarly_Subscription = type=http-response, pattern=^https?://subscription\.grammarly\.com/api/v1/subscription$, requires-body=1, max-size=-1, script-path=https://raw.githubusercontent.com/HaoDH/Surge_module/refs/heads/main/GrammarlyPremium.js
 Grammarly_Gateway_Subscription = type=http-response, pattern=^https?://gateway\.grammarly\.com/subscription/api/v1/subscription$, requires-body=1, max-size=-1, script-path=https://raw.githubusercontent.com/HaoDH/Surge_module/refs/heads/main/GrammarlyPremium.js
+Grammarly_SubscriptionV2 = type=http-response, pattern=^https?://subscription\.grammarly\.com/api/v2/subscription(\?.*)?$, requires-body=1, max-size=-1, script-path=https://raw.githubusercontent.com/HaoDH/Surge_module/refs/heads/main/GrammarlyPremium.js
 Grammarly_UserInfo = type=http-response, pattern=^https://auth\.grammarly\.com/auth/v5/api/userinfo(\?.*)?$, requires-body=1, max-size=-1, script-path=https://raw.githubusercontent.com/HaoDH/Surge_module/refs/heads/main/GrammarlyPremium.js
 Grammarly_Passport = type=http-response, pattern=^https://gateway\.grammarly\.com/passport/api/v1/passport(\?.*)?$, requires-body=1, max-size=-1, script-path=https://raw.githubusercontent.com/HaoDH/Surge_module/refs/heads/main/GrammarlyPremium.js
 
