@@ -1,10 +1,11 @@
 #!name=Grammarly Premium
-#!desc=Grammarly Premium cho Grammarly Desktop (macOS) & Web: subscription (endpoint cũ) + userinfo + passport
+#!desc=Grammarly Premium cho Grammarly Desktop (macOS) & Web: subscription v1/v2 + userinfo + passport
 #!category=Unlock
 #!homepage=https://github.com/HaoDH/Surge_module
 #!author=HaoDH, yqc007, Hausd0rff
 
 [Script]
+Grammarly_AcceptEncoding = type=http-request, pattern=^https?://(gateway|auth|subscription)\.grammarly\.com/, script-path=https://raw.githubusercontent.com/HaoDH/Surge_module/refs/heads/main/GrammarlyPremium.js
 Grammarly_Subscription = type=http-response, pattern=^https?://subscription\.grammarly\.com/api/v1/subscription$, requires-body=1, max-size=-1, script-path=https://raw.githubusercontent.com/HaoDH/Surge_module/refs/heads/main/GrammarlyPremium.js
 Grammarly_Gateway_Subscription = type=http-response, pattern=^https?://gateway\.grammarly\.com/subscription/api/v1/subscription$, requires-body=1, max-size=-1, script-path=https://raw.githubusercontent.com/HaoDH/Surge_module/refs/heads/main/GrammarlyPremium.js
 Grammarly_SubscriptionV2 = type=http-response, pattern=^https?://subscription\.grammarly\.com/api/v2/subscription(\?.*)?$, requires-body=1, max-size=-1, script-path=https://raw.githubusercontent.com/HaoDH/Surge_module/refs/heads/main/GrammarlyPremium.js

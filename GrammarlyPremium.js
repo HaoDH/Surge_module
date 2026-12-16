@@ -336,6 +336,30 @@ var SUBSCRIPTION = {
   };
 
   var url = ($request && $request.url) || '';
+
+  // ---------- Request phase (http-request): bỏ zstd/br khỏi Accept-Encoding ----------
+  // Surge 5.x script không giải nén được zstd -> gặp header 'zstd' sẽ báo
+  // "Decompress body data failed: zstd" và bỏ qua script. Ép trả gzip để đọc được body.
+  if (typeof $response === 'undefined') {
+    try {
+      var hs = $request.headers || {};
+      var keys = Object.keys(hs);
+      var changed = false;
+      keys.forEach(function (k) {
+        if (String(k).toLowerCase() === 'accept-encoding') {
+          var before = String(hs[k]);
+          var after = before.split(',').map(function (s) { return s.trim(); })
+            .filter(function (s) { return s && !/^(zstd|br)$/i.test(s); }).join(', ');
+          if (!after) after = 'gzip';
+          if (after !== before) { hs[k] = after; changed = true; }
+        }
+      });
+      if (changed) { $done({ headers: hs }); return; }
+    } catch (e) {}
+    $done({});
+    return;
+  }
+
   var raw = $response && $response.body;
 
   if (!raw) { $done({}); return; }
