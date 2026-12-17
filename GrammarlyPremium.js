@@ -405,17 +405,17 @@ var SUBSCRIPTION = {
   var json;
   try { json = JSON.parse(raw); } catch (e) { $done({}); return; }
 
-  // ---------- 2) userinfo (Grammarly Desktop / Web UI) ----------
-  if (/^https:\/\/auth\.grammarly\.com\/auth\/v5\/api\/userinfo(?:$|\?)/.test(url)) {
-    json.type = CONFIG.userinfoType;
-    json.free = false;
-    json.freemium = false;
-    json.subscriptionFree = false;
-    json.isPremium = true;
-    json.plagiarismOn = true;
-    json.grammarlyEdu = true;
-    json.institutionAdmin = false;
-    json.editorFeatures = Object.assign({}, json.editorFeatures, {
+  // ---------- 2) userinfo: v5 api/userinfo (Desktop) + v3 user (web editor app.grammarly.com) ----------
+  function applyUserinfo(u) {
+    u.type = CONFIG.userinfoType;
+    u.free = false;
+    u.freemium = false;
+    u.subscriptionFree = false;
+    u.isPremium = true;
+    u.plagiarismOn = true;
+    u.grammarlyEdu = true;
+    u.institutionAdmin = false;
+    u.editorFeatures = Object.assign({}, u.editorFeatures, {
       plagiarismDisabled: false,
       scoreDisabled: false,
       quickReplacement: true,
@@ -425,12 +425,16 @@ var SUBSCRIPTION = {
       msOutlookEnabled: true,
       docsDisabled: false
     });
-    json.institutionPlagiarismDisabled = false;
-    json.institutionScoreDisabled = false;
-    json.institutionQuickReplacement = true;
-    json.institutionFullCards = true;
-    json.institutionProofit = true;
-    $done({ body: JSON.stringify(json) });
+    u.institutionPlagiarismDisabled = false;
+    u.institutionScoreDisabled = false;
+    u.institutionQuickReplacement = true;
+    u.institutionFullCards = true;
+    u.institutionProofit = true;
+    return u;
+  }
+
+  if (/^https:\/\/auth\.grammarly\.com\/auth\/(?:v5\/api\/userinfo|v3\/user)(?:$|\?)/.test(url)) {
+    $done({ body: JSON.stringify(applyUserinfo(json)) });
     return;
   }
 
