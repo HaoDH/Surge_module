@@ -399,7 +399,10 @@ var SUBSCRIPTION = {
       return;
     }
     if (subJson.isPremium === true) { $done({}); return; }   // đã là gói trả phí → để nguyên
+    // Tài khoản Pro thật trả isPremium=true kèm expirationDate (vd "Dec 31, 2026, 12:00:00 AM");
+    // tài khoản Free không có field này → gán mốc xa cho bản mock.
     subJson.isPremium = true;
+    if (!subJson.expirationDate) subJson.expirationDate = 'Dec 31, 2099, 12:00:00 AM';
     if ('isFree' in subJson) subJson.isFree = false;
     if ('isFreebie' in subJson) subJson.isFreebie = false;
     $done({ body: JSON.stringify(subJson) });
