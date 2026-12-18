@@ -1,17 +1,36 @@
 /**************************************
  * Grammarly Premium — Surge http-response script
  *
- * 1) subscription.grammarly.com/api/v1/subscription  (endpoint đời cũ, giữ nguyên payload Premium của
- *    Hausd0rff / yqc007 — GrammarlyPremiumCrack.js, 2022-07-16)
- * 2) auth.grammarly.com/auth/v5/api/userinfo         (Grammarly Desktop 1.218 — luồng bắt 2026-12-17)
- * 3) gateway.grammarly.com/passport/api/v1/passport  (Grammarly Desktop 1.218 — luồng bắt 2026-12-17)
+ * Giá trị "Pro" dùng trong script là giá trị THẬT bắt được từ tài khoản Pro
+ * (Grammarly Desktop 1.219.1.1, capture 2026-12-18, xem
+ *  Documents/GrammarlyDesktop-research/grammarly-premium/pro-2026-12-18):
+ *   userinfo (auth/v5/api/userinfo, auth/v3/user):
+ *     Free : type=Free, free=true, plagiarismOn=false,
+ *            editorFeatures.plagiarismDisabled=true, institutionPlagiarismDisabled=true
+ *     Pro  : type=Premium, free=false, plagiarismOn=true,
+ *            editorFeatures.plagiarismDisabled=false, institutionPlagiarismDisabled=false
+ *     (freemium=true, subscriptionFree=false, grammarlyEdu=false, editorFeatures.proofit=false
+ *      giống nhau ở cả Free và Pro → KHÔNG đụng tới)
+ *   passport (gateway.grammarly.com/passport/api/v1/passport):
+ *     Free : subscription_type=FREE, branding_set=FREE, enterprise_go=false
+ *     Pro  : subscription_type=PRO,  branding_set=PRO,  enterprise_go=false
+ *   Tài khoản Pro thật bắt được là team BUSINESS ("pro's Team", 3 seat, trial tới
+ *   2026-12-31) nên response Pro còn có institutionInfo/institutionId/institutionDetails
+ *   riêng của tổ chức đó — script KHÔNG bịa/chép các field tổ chức này.
  *
- * LƯU Ý: với 2 endpoint mới, các giá trị "Premium" (type, subscription_type...) CHƯA quan sát được
- * từ tài khoản Premium thật (lúc bắt tài khoản là Free). Nếu app không nhận, sửa các hằng ở CONFIG.
+ * Nguyên tắc: chỉ sửa response khi tài khoản đang là FREE; tài khoản đã có gói
+ * (isPremium/type/plan khác Free) thì để nguyên — tránh phá tài khoản Pro thật.
+ *
+ * 1) subscription.grammarly.com/api/v1|v2/subscription (+ gateway…/subscription/api/v1/subscription)
+ *    - dạng catalog (có isPremium/plans/proPlans…): chỉ bật isPremium=true, isFree=false
+ *    - dạng đơn (không có catalog): trả payload tĩnh Premium cũ của Hausd0rff/yqc007
+ * 2) userinfo: auth/v5/api/userinfo (Desktop) + auth/v3/user (web editor app.grammarly.com)
+ * 3) passport: gateway.grammarly.com/passport/api/v1/passport (mọi biến thể query)
+ *
  * Không ghi đè gì nếu body không phải JSON → trả nguyên response.
  **************************************/
 /* =====================================================================
- * Payload tĩnh cho subscription.grammarly.com/api/v1/subscription
+ * Payload tĩnh cho subscription.grammarly.com/api/v1/subscription (dạng đơn cũ)
  * Nguồn: https://raw.githubusercontent.com/yqc007/QuantumultX/master/GrammarlyPremiumCrack.js
  * (tác giả Hausd0rff, cập nhật 2022-07-16)
  * ===================================================================== */
@@ -329,11 +348,11 @@ var SUBSCRIPTION = {
 (function () {
   'use strict';
 
+  // ----- Giá trị quan sát từ tài khoản Pro thật (capture 2026-12-18, app 1.219.1.1) -----
   var CONFIG = {
-    userinfoType: 'Premium',            // Fix: type thấy được khi bắt: "Free"
-    passportSubscription: 'PREMIUM',    // Fix: subscription_type thấy được khi bắt: "FREE"
-    enterpriseGo: true,                 // Fix: enterprise_go thấy được khi bắt: false
-    brandingSet: 'subscription'         // 2026-12-17: với giá trị này authorizedUserType chuyển sang premium; mặc định API trả 'FREE'
+    userinfoType: 'Premium',
+    passportSubscription: 'PRO',
+    brandingSet: 'PRO'
   };
 
   var url = ($request && $request.url) || '';
@@ -362,42 +381,27 @@ var SUBSCRIPTION = {
   }
 
   var raw = $response && $response.body;
-
   if (!raw) { $done({}); return; }
 
-  // ---------- 1) subscription API (v1: payload tĩnh; v2+: merge trạng thái Premium) ----------
+  // ---------- 1) subscription API ----------
   var subMatch = /^https?:\/\/subscription\.grammarly\.com\/api\/(v\d+)\/subscription(?:$|\?)/.exec(url);
   var isGatewaySub = /^https?:\/\/gateway\.grammarly\.com\/subscription\/api\/v1\/subscription(?:$|\?)/.test(url);
 
   if (subMatch || isGatewaySub) {
-    if (isGatewaySub || subMatch[1] === 'v1') {
+    var subJson = null;
+    try { subJson = JSON.parse(raw); } catch (e) { subJson = null; }
+    var isCatalogue = subJson && typeof subJson === 'object' && !Array.isArray(subJson) &&
+      ('plans' in subJson || 'proPlans' in subJson || 'pricingOptions' in subJson || 'countryCode' in subJson);
+
+    if (!isCatalogue) {
+      // dạng đơn cũ (không có catalog) → payload tĩnh Premium của bản gốc
       $done({ body: JSON.stringify(SUBSCRIPTION) });
       return;
     }
-    // v2+: giữ nguyên catalog plans/pricing của server, chỉ bơm trạng thái Premium
-    var subJson;
-    try { subJson = JSON.parse(raw); } catch (e) { $done({}); return; }
-    if (subJson && typeof subJson === 'object') {
-      subJson.isPremium = true;
-      subJson.isFree = false;
-      subJson.isFreebie = false;
-      subJson.isCancelled = false;
-      subJson.isDunning = false;
-      subJson.isPaymentMethodFailed = false;
-      subJson.isPremiumConversion = true;
-      subJson.isOnTrial = false;
-      subJson.canCancelPlanSwitch = false;
-      subJson.isAppleSubscription = false;
-      subJson.isGooglePlaySubscription = false;
-      subJson.nextPayDate = SUBSCRIPTION.nextPayDate;
-      subJson.currentPlan = SUBSCRIPTION.currentPlan;
-      subJson.paymentMethod = SUBSCRIPTION.paymentMethod;
-      subJson.subscriptionPaymentMethods = SUBSCRIPTION.subscriptionPaymentMethods;
-      subJson.creditCard = SUBSCRIPTION.creditCard;
-      subJson.customerSince = SUBSCRIPTION.customerSince;
-      subJson.lastSubscribedDate = SUBSCRIPTION.lastSubscribedDate;
-      subJson.state = SUBSCRIPTION.state;
-    }
+    if (subJson.isPremium === true) { $done({}); return; }   // đã là gói trả phí → để nguyên
+    subJson.isPremium = true;
+    if ('isFree' in subJson) subJson.isFree = false;
+    if ('isFreebie' in subJson) subJson.isFreebie = false;
     $done({ body: JSON.stringify(subJson) });
     return;
   }
@@ -405,36 +409,21 @@ var SUBSCRIPTION = {
   var json;
   try { json = JSON.parse(raw); } catch (e) { $done({}); return; }
 
-  // ---------- 2) userinfo: v5 api/userinfo (Desktop) + v3 user (web editor app.grammarly.com) ----------
-  function applyUserinfo(u) {
+  // ---------- 2) userinfo: v5 api/userinfo (Desktop) + v3 user (web editor) ----------
+  // Chỉ sửa khi tài khoản là Free; các bảng khác (Business/Enterprise/Plus…) giữ nguyên.
+  if (/^https:\/\/auth\.grammarly\.com\/auth\/(?:v5\/api\/userinfo|v3\/user)(?:$|\?)/.test(url)) {
+    var u = json;
+    var isFree = !!u && (u.free === true || /^free$/i.test(String(u.type || '')));
+    if (!isFree) { $done({}); return; }
+    // Đúng các field khác nhau giữa Free và Pro thật:
     u.type = CONFIG.userinfoType;
     u.free = false;
-    u.freemium = false;
-    u.subscriptionFree = false;
-    u.isPremium = true;
     u.plagiarismOn = true;
-    u.grammarlyEdu = true;
-    u.institutionAdmin = false;
-    u.editorFeatures = Object.assign({}, u.editorFeatures, {
-      plagiarismDisabled: false,
-      scoreDisabled: false,
-      quickReplacement: true,
-      fullCards: true,
-      proofit: true,
-      msWordEnabled: true,
-      msOutlookEnabled: true,
-      docsDisabled: false
-    });
+    if (u.editorFeatures && typeof u.editorFeatures === 'object') {
+      u.editorFeatures.plagiarismDisabled = false;
+    }
     u.institutionPlagiarismDisabled = false;
-    u.institutionScoreDisabled = false;
-    u.institutionQuickReplacement = true;
-    u.institutionFullCards = true;
-    u.institutionProofit = true;
-    return u;
-  }
-
-  if (/^https:\/\/auth\.grammarly\.com\/auth\/(?:v5\/api\/userinfo|v3\/user)(?:$|\?)/.test(url)) {
-    $done({ body: JSON.stringify(applyUserinfo(json)) });
+    $done({ body: JSON.stringify(u) });
     return;
   }
 
@@ -443,6 +432,15 @@ var SUBSCRIPTION = {
     var passport = json && json.passport;
     if (passport) {
       var visas = Array.isArray(passport.featureVisa) ? passport.featureVisa : [];
+      var current = {};
+      visas.forEach(function (v) {
+        if (v && v.featureReference) current[v.featureReference] = v.entitlement || {};
+      });
+      var subType = current.subscription_type && String(current.subscription_type.stringValue || '');
+      var brandType = current.branding_set && String(current.branding_set.stringValue || '');
+      // đã có gói trả phí (PRO/PREMIUM/PLUS/BUSINESS/ENTERPRISE…) → không can thiệp
+      if ((subType && !/^FREE$/i.test(subType)) || (brandType && !/^FREE$/i.test(brandType))) { $done({}); return; }
+
       var setVisa = function (ref, entitlement) {
         var found = false;
         visas.forEach(function (v) {
@@ -450,10 +448,9 @@ var SUBSCRIPTION = {
         });
         if (!found) visas.push({ featureReference: ref, entitlement: entitlement });
       };
-      // Luôn thêm subscription_type/enterprise_go kể cả khi request chỉ hỏi branding_set
-      // (app gọi passport?features=branding_set riêng, response thiếu subscription_type dễ reset trạng thái về Free)
+      // Luôn set cả subscription_type + branding_set kể cả khi request chỉ hỏi branding_set
+      // (app/WebKit gọi passport?features=branding_set riêng; thiếu subscription_type dễ reset về Free)
       setVisa('subscription_type', { stringValue: CONFIG.passportSubscription });
-      setVisa('enterprise_go', { boolValue: CONFIG.enterpriseGo });
       setVisa('branding_set', { stringValue: CONFIG.brandingSet });
       passport.featureVisa = visas;
     }
@@ -464,4 +461,3 @@ var SUBSCRIPTION = {
   // URL khác: không can thiệp
   $done({});
 })();
-
